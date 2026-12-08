@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>短網址產生器</title>
+    <link rel="stylesheet" href="/style.css" />
+    <script src="/vendor/qrcode.min.js" defer></script>
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="hero">
+        <div>
+          <p class="eyebrow">Sanneng Link Studio</p>
+          <h1>短網址產生器</h1>
+          <p class="subtitle">把冗長的產品頁、表單與活動連結，整理成好分享、好印製、可追蹤的短網址與 QR Code。</p>
+        </div>
+        <div class="auth-card" id="adminStatusCard">
+          <div>
+            <span class="auth-label">後台狀態</span>
+            <strong id="authStatus">尚未驗證</strong>
+          </div>
+          <button class="ghost-button" id="logoutButton" type="button">登出</button>
+        </div>
+      </header>
+
+      <section class="public-home" id="publicHome">
+        <div class="public-copy">
+          <p class="eyebrow">Create in seconds</p>
+          <h2>貼上網址，立即變成短連結</h2>
+          <p>適合 DM、快訊、包裝貼紙、展場立牌與產品頁。可以自訂短碼，也可以交給系統自動產生。</p>
+          <div class="public-highlights" aria-label="功能特色">
+            <span>可自訂短碼</span>
+            <span>自動產生 QR Code</span>
+            <span>支援點擊統計</span>
+          </div>
+        </div>
+        <form class="public-jump-card" id="publicCreateForm">
+          <div class="form-title">
+            <span class="auth-label">Shorten URL</span>
+            <strong>建立新的短網址</strong>
+          </div>
+          <label for="publicTargetUrl">貼上長網址</label>
+          <input id="publicTargetUrl" type="url" placeholder="https://www.sanneng.com.tw/products/sn2199" required />
+          <div class="public-two-col">
+            <label>
+              <span>自訂短碼（可留空）</span>
+              <input id="publicCode" type="text" placeholder="例如 bg363；請勿貼完整網址" pattern="[A-Za-z0-9_-]{1,64}" maxlength="64" autocomplete="off" spellcheck="false" title="只能包含英文字母、數字、短橫線與底線" />
+            </label>
+            <label>
+              <span>標題</span>
+              <input id="publicTitle" type="text" placeholder="SN2199 產品頁" />
+            </label>
+          </div>
+          <label>
+            <span>備註</span>
+            <textarea id="publicNote" rows="2" placeholder="DM、快訊或活動使用"></textarea>
+          </label>
+          <button class="primary-button" id="publicCreateButton" type="submit">產生短網址</button>
+          <p class="form-hint">短網址建立後會立即啟用，並可直接複製與下載 QR Code。</p>
+        </form>
+
+        <aside class="public-result-card is-hidden" id="publicResult">
+          <div>
+            <span class="auth-label">產生完成</span>
+            <strong id="publicResultUrl"></strong>
+            <p id="publicResultTarget"></p>
+          </div>
+          <div class="qr-frame">
+            <div id="publicResultQr" class="qr-target" aria-label="短網址 QR Code"></div>
+          </div>
+          <div class="result-actions">
+            <button class="ghost-button" id="publicCopyButton" type="button">複製短網址</button>
+            <button class="ghost-button" id="publicDownloadQrButton" type="button">下載 QR Code</button>
+          </div>
+        </aside>
+
+        <div class="public-usage">
+          <article>
+            <span>1</span>
+            <strong>貼上長網址</strong>
+            <p>輸入產品頁、活動頁、表單或任何需要分享的 http / https 連結。</p>
+          </article>
+          <article>
+            <span>2</span>
+            <strong>取得短網址</strong>
+            <p>系統會產生短網址與 QR Code，可以直接複製或下載使用。</p>
+          </article>
+        </div>
+        <div class="public-admin-line">
+          <span>管理者入口</span>
+          <a href="/admin">進入管理後台</a>
+        </div>
+      </section>
+
+      <section class="token-panel" id="tokenPanel">
+        <div>
+          <h2>輸入管理 Token</h2>
+          <p>請輸入 Netlify 環境變數中的 ADMIN_TOKEN。Token 只會保存在此瀏覽器的 localStorage。</p>
+        </div>
+        <form class="token-form" id="tokenForm">
+          <input id="tokenInput" type="password" autocomplete="current-password" placeholder="ADMIN_TOKEN" />
+          <button type="submit">開始管理</button>
+        </form>
+      </section>
+
+      <main id="mainContent" class="is-hidden">
+        <section class="stats-grid" aria-label="點擊統計">
+          <article class="stat-card">
+            <span>總短網址數</span>
+            <strong id="totalLinks">0</strong>
+          </article>
+          <article class="stat-card">
+            <span>啟用中</span>
+            <strong id="enabledLinks">0</strong>
+          </article>
+          <article class="stat-card">
+            <span>總點擊數</span>
+            <strong id="totalClicks">0</strong>
+          </article>
+        </section>
+
+        <section class="create-card">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">Create</p>
+              <h2>建立短網址</h2>
+            </div>
+            <span class="soft-badge">自動產生 QR Code</span>
+          </div>
+          <div class="create-layout">
+            <form id="createForm" class="link-form">
+              <label>
+                <span>長網址</span>
+                <input id="targetUrl" name="targetUrl" type="url" placeholder="https://example.com/products/sn2199" required />
+              </label>
+              <div class="form-row">
+              <label>
+                <span>自訂短碼（可留空）</span>
+                <input id="code" name="code" type="text" placeholder="例如 bg363；請勿貼完整網址" pattern="[A-Za-z0-9_-]{1,64}" maxlength="64" autocomplete="off" spellcheck="false" title="只能包含英文字母、數字、短橫線與底線" />
+                </label>
+                <label>
+                  <span>標題</span>
+                  <input id="title" name="title" type="text" placeholder="SN2199 產品頁" />
+                </label>
+              </div>
+              <label>
+                <span>備註</span>
+                <textarea id="note" name="note" rows="3" placeholder="快訊 QR Code 使用"></textarea>
+              </label>
+              <label class="toggle-line">
+                <input id="enabled" name="enabled" type="checkbox" checked />
+                <span>建立後立即啟用</span>
+              </label>
+              <button id="createButton" class="primary-button" type="submit">建立短網址</button>
+            </form>
+
+            <aside class="preview-card">
+              <div>
+                <span class="auth-label">即時預覽</span>
+                <strong id="previewShortUrl">尚未建立</strong>
+                <p id="previewTarget">輸入長網址與短碼後，這裡會顯示預覽。</p>
+              </div>
+              <div class="qr-frame">
+                <div id="previewQr" class="qr-target" aria-label="短網址 QR Code 預覽"></div>
+              </div>
+              <button class="ghost-button" id="downloadPreviewQr" type="button" disabled>下載 QR Code</button>
+            </aside>
+          </div>
+        </section>
+
+        <section class="list-card">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">Links</p>
+              <h2>連結列表</h2>
+            </div>
+            <button class="ghost-button" id="exportCsvButton" type="button">匯出 CSV</button>
+          </div>
+
+          <div class="toolbar">
+            <input id="searchInput" type="search" placeholder="搜尋短碼、標題、原始網址或備註" />
+            <div class="segmented" role="group" aria-label="狀態篩選">
+              <button class="is-active" type="button" data-filter="all">全部</button>
+              <button type="button" data-filter="enabled">啟用</button>
+              <button type="button" data-filter="disabled">停用</button>
+            </div>
+          </div>
+
+          <div id="loadingState" class="skeleton-list">
+            <span></span><span></span><span></span>
+          </div>
+
+          <div id="emptyState" class="empty-state is-hidden">
+            <div class="empty-icon">⌁</div>
+            <h3>目前沒有短網址</h3>
+            <p>建立第一個短網址後，就能在這裡管理 QR Code、點擊數與啟用狀態。</p>
+          </div>
+
+          <div class="table-wrap" id="tableWrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>短碼</th>
+                  <th>標題</th>
+                  <th>原始網址</th>
+                  <th>點擊數</th>
+                  <th>狀態</th>
+                  <th>建立時間</th>
+                  <th>最近點擊</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody id="linksTable"></tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <div class="modal-backdrop is-hidden" id="qrModal" aria-hidden="true">
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="qrModalTitle">
+        <button class="icon-button modal-close" type="button" data-close-modal="qrModal">×</button>
+        <h2 id="qrModalTitle">QR Code</h2>
+        <p id="qrModalUrl"></p>
+        <div id="modalQr" class="qr-target large" aria-label="短網址 QR Code"></div>
+        <button class="primary-button" id="downloadModalQr" type="button">下載 PNG</button>
+      </div>
+    </div>
+
+    <div class="modal-backdrop is-hidden" id="editModal" aria-hidden="true">
+      <div class="modal wide-modal" role="dialog" aria-modal="true" aria-labelledby="editModalTitle">
+        <button class="icon-button modal-close" type="button" data-close-modal="editModal">×</button>
+        <h2 id="editModalTitle">編輯短網址</h2>
+        <form id="editForm" class="link-form">
+          <input id="editCode" type="hidden" />
+          <label>
+            <span>長網址</span>
+            <input id="editTargetUrl" type="url" required />
+          </label>
+          <label>
+            <span>標題</span>
+            <input id="editTitle" type="text" />
+          </label>
+          <label>
+            <span>備註</span>
+            <textarea id="editNote" rows="3"></textarea>
+          </label>
+          <label class="toggle-line">
+            <input id="editEnabled" type="checkbox" />
+            <span>啟用此短網址</span>
+          </label>
+          <button class="primary-button" id="editSaveButton" type="submit">儲存變更</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="toast-area" id="toastArea" aria-live="polite"></div>
+  </body>
+</html>
